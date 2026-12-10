@@ -409,6 +409,7 @@
   }
   function arRows(n) { return arCount(n, 'صف واحد', 'صفين', 'صفوف', 'صفًا'); }
   function arCols(n) { return arCount(n, 'عمود واحد', 'عمودين', 'أعمدة', 'عمودًا'); }
+  function arResults(n) { return arCount(n, 'نتيجة واحدة', 'نتيجتين', 'نتائج', 'نتيجة'); }
   function resultTable(r, limit) {
     var h = '<div class="result-tbl"><table class="tbl"><thead><tr>';
     r.columns.forEach(function (c) { h += '<th>' + esc(c) + '</th>'; });
@@ -582,7 +583,7 @@
       if (q && normText(t.ar + ' ' + t.en + ' ' + t.def + ' ' + (t.ex || '')).indexOf(q) < 0) return;
       out.push(t);
     });
-    var html = '<p class="small muted">' + out.length + ' نتيجة</p>';
+    var html = '<p class="small muted">' + arResults(out.length) + '</p>';
     out.slice(0, 400).forEach(function (t) {
       var st = STAGE_BY_ID[t.stage];
       html += '<div class="term"><div class="h"><b>' + esc(t.ar) + '</b><span>' + esc(t.en) + '</span>' + (st ? '<span class="pill small" style="margin-inline-start:auto">' + esc(st.title) + '</span>' : '') + '</div>';
