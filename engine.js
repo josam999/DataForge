@@ -285,21 +285,42 @@
       }
       case 'isnull': { var v = evalExpr(n.e, ctx), isn = (v === null || v === undefined); return (n.neg ? !isn : isn) ? 1 : 0; }
       case 'in': {
+        /* a NULL on either side makes the test unknown, and unknown matches nothing:
+           "dept_id NOT IN (1,2)" used to return the rows whose dept_id is NULL */
         var vv = evalExpr(n.e, ctx), found = false;
+        var unknown = (vv === null || vv === undefined);
         if (n.list.length === 1 && n.list[0].t === 'sub') {
           var sub = runParsed(CURRENT_DB, n.list[0].q);
-          for (var si = 0; si < sub.rows.length; si++) { if (cmp(vv, sub.rows[si][0]) === 0) { found = true; break; } }
+          for (var si = 0; si < sub.rows.length; si++) {
+            var sv = sub.rows[si][0];
+            if (sv === null || sv === undefined) { unknown = true; continue; }
+            if (cmp(vv, sv) === 0) { found = true; break; }
+          }
         } else {
-          for (var i = 0; i < n.list.length; i++) { if (cmp(vv, evalExpr(n.list[i], ctx)) === 0) { found = true; break; } }
+          for (var i = 0; i < n.list.length; i++) {
+            var lv2 = evalExpr(n.list[i], ctx);
+            if (lv2 === null || lv2 === undefined) { unknown = true; continue; }
+            if (cmp(vv, lv2) === 0) { found = true; break; }
+          }
         }
-        return (n.neg ? !found : found) ? 1 : 0;
+        if (found) return n.neg ? 0 : 1;
+        if (unknown) return null;
+        return n.neg ? 1 : 0;
       }
       case 'between': {
+        /* cmp returns null for a NULL operand, and null >= 0 is true in JavaScript,
+           so a NULL salary used to pass BETWEEN */
         var v3 = evalExpr(n.e, ctx), lo = evalExpr(n.a, ctx), hi = evalExpr(n.b, ctx);
-        var ok = cmp(v3, lo) >= 0 && cmp(v3, hi) <= 0;
+        var c1 = cmp(v3, lo), c2 = cmp(v3, hi);
+        if (c1 === null || c2 === null) return null;
+        var ok = c1 >= 0 && c2 <= 0;
         return (n.neg ? !ok : ok) ? 1 : 0;
       }
-      case 'like': { var lv = evalExpr(n.e, ctx), pv = evalExpr(n.pat, ctx), m = like(lv, pv); return (n.neg ? !m : m) ? 1 : 0; }
+      case 'like': {
+        var lv = evalExpr(n.e, ctx), pv = evalExpr(n.pat, ctx);
+        if (lv === null || lv === undefined || pv === null || pv === undefined) return null;
+        var m = like(lv, pv); return (n.neg ? !m : m) ? 1 : 0;
+      }
       case 'case': {
         for (var wi = 0; wi < n.whens.length; wi++) { if (evalExpr(n.whens[wi].w, ctx)) return evalExpr(n.whens[wi].v, ctx); }
         return n.els ? evalExpr(n.els, ctx) : null;
