@@ -780,13 +780,31 @@
       case 'AND': { for (var i1 = 0; i1 < n.args.length; i1++) if (!arg(i1)) return 0; return 1; }
       case 'OR': { for (var i2 = 0; i2 < n.args.length; i2++) if (arg(i2)) return 1; return 0; }
       case 'NOT': return arg(0) ? 0 : 1;
-      case 'ROUND': { var v0 = toNum(arg(0)); if (v0 === null) return null; var dg = arg(1) === null ? 0 : toNum(arg(1)); var m = Math.pow(10, dg); return Math.round(v0 * m) / m; }
+      /* Excel rounds the number written in the cell, halves away from zero. Math.round
+         rounds .5 up, so -2.5 came out -2 instead of -3, and 1.005 * 100 lands on
+         100.49999999999999, so ROUND(1.005,2) came out 1 instead of 1.01. */
+      case 'ROUND': {
+        var v0 = toNum(arg(0)); if (v0 === null) return null;
+        var dg = arg(1) === null ? 0 : toNum(arg(1)); if (dg === null) dg = 0;
+        var m = Math.pow(10, dg), a = Math.abs(v0) * m;
+        var fl = Math.floor(a), frac = a - fl, tol = a * 1e-12;
+        var r = frac >= 0.5 - tol ? fl + 1 : fl;
+        return (v0 < 0 ? -r : r) / m;
+      }
       case 'ABS': { var v1 = toNum(arg(0)); return v1 === null ? null : Math.abs(v1); }
       case 'LEN': { var v2 = arg(0); return v2 === null ? 0 : String(v2).length; }
       case 'UPPER': { var v3 = arg(0); return v3 === null ? null : String(v3).toUpperCase(); }
       case 'LOWER': { var v4 = arg(0); return v4 === null ? null : String(v4).toLowerCase(); }
-      case 'LEFT': { var v5 = arg(0); return v5 === null ? null : String(v5).slice(0, toNum(arg(1))); }
-      case 'RIGHT': { var v6 = arg(0); return v6 === null ? null : String(v6).slice(-toNum(arg(1))); }
+      /* RIGHT("abc",0) used to come back "abc": slice(-0) is slice(0). A count of zero
+         is an empty string, as it is in the sheet, and a missing count means one. */
+      case 'LEFT': {
+        var v5 = arg(0), n5 = toNum(arg(1)); if (n5 === null) n5 = 1;
+        return v5 === null ? null : (n5 <= 0 ? '' : String(v5).slice(0, n5));
+      }
+      case 'RIGHT': {
+        var v6 = arg(0), n6 = toNum(arg(1)); if (n6 === null) n6 = 1;
+        return v6 === null ? null : (n6 <= 0 ? '' : String(v6).slice(-n6));
+      }
       case 'COUNTIF': {
         var rng = flat(0), crit = arg(1), cnt = 0;
         rng.forEach(function (v) { if (matchCrit(v, crit)) cnt++; });
