@@ -730,7 +730,7 @@
       html += '</li>';
     });
     html += '</ol>';
-    html += '<p class="small muted">القاعدة: متسيبش جزء تحت 60% وتعدّي للي بعده، لأن كل مرحلة بتعتمد على اللي قبلها.</p></div>';
+    html += '<p class="small muted">القاعدة: متسيبش جزء تحت 75% وتعدّي للي بعده، لأن كل مرحلة بتعتمد على اللي قبلها.</p></div>';
     html += '<div class="row"><a class="btn mint" href="#/lesson/' + esc(nextLesson().id) + '">ابدأ من أول درس ناقص</a><button class="btn ghost" id="plAgain">أعد الاختبار</button></div>';
     setView(html);
     document.getElementById('plAgain').addEventListener('click', function () { S.placement = null; save(); startTest(); });
