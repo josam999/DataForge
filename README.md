@@ -126,6 +126,8 @@ Nine files, about 300 KB of text, no dependencies and no build step.
 
 free data analysis course · Arabic data analysis course · learn SQL in the browser · interactive SQL practice · Excel formula practice · Power BI course · statistics for data analysts · data analyst interview questions · placement test for data analysis · offline data analysis course · no signup course
 
+كورس تحليل بيانات · تحليل بيانات من الصفر · تعلم SQL بالعربي · تمارين SQL تفاعلية · معادلات Excel · Power BI بالعربي · إحصاء لتحليل البيانات · أسئلة مقابلات محلل بيانات · اختبار تحديد مستوى · كورس مجاني بدون تسجيل
+
 ## More projects by the same developer
 
 Everything here is free, runs in the browser or on your own machine, and is built by [josam999](https://github.com/josam999).
