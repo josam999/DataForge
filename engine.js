@@ -416,25 +416,72 @@
       q.orderBy.some(function (s) { return isAgg(s.expr); }) ||
       q.having;
 
+    /* GROUP BY and HAVING may name a SELECT alias ("... END AS band GROUP BY band"),
+       the same way ORDER BY already can. A real column of that name still wins. */
+    var aliasMap = {};
+    for (var ai = 0; ai < q.select.length; ai++) {
+      var si = q.select[ai];
+      if (si.alias && si.expr && si.expr.t !== 'star') aliasMap[String(si.alias).toLowerCase()] = si.expr;
+    }
+    function isInputCol(nm) {
+      var low = String(nm).toLowerCase();
+      for (var ti2 = 0; ti2 < tables.length; ti2++) {
+        for (var ci2 = 0; ci2 < tables[ti2].cols.length; ci2++) {
+          if (String(tables[ti2].cols[ci2]).toLowerCase() === low) return true;
+        }
+      }
+      return false;
+    }
+    function substAliases(node) {
+      if (!node || typeof node !== 'object') return node;
+      if (node.t === 'col') {
+        if (!node.table && !isInputCol(node.name) && aliasMap[String(node.name).toLowerCase()]) {
+          return aliasMap[String(node.name).toLowerCase()];
+        }
+        return node;
+      }
+      if (node.t === 'bin') return { t: 'bin', op: node.op, l: substAliases(node.l), r: substAliases(node.r) };
+      if (node.t === 'un') return { t: 'un', op: node.op, e: substAliases(node.e) };
+      if (node.t === 'isnull') return { t: 'isnull', e: substAliases(node.e), neg: node.neg };
+      if (node.t === 'in') return { t: 'in', e: substAliases(node.e), list: node.list, neg: node.neg };
+      if (node.t === 'between') return { t: 'between', e: substAliases(node.e), a: substAliases(node.a), b: substAliases(node.b), neg: node.neg };
+      if (node.t === 'like') return { t: 'like', e: substAliases(node.e), pat: substAliases(node.pat), neg: node.neg };
+      if (node.t === 'case') {
+        return {
+          t: 'case',
+          whens: node.whens.map(function (w) { return { w: substAliases(w.w), v: substAliases(w.v) }; }),
+          els: node.els ? substAliases(node.els) : node.els
+        };
+      }
+      if (node.t === 'fn') {
+        return { t: 'fn', name: node.name, args: node.args.map(substAliases), distinct: node.distinct, window: node.window };
+      }
+      return node;
+    }
+
     var groups = [];
     if (aggQ) {
       if (q.groupBy.length) {
         var map = {}, order = [];
         for (var g = 0; g < objs.length; g++) {
-          var keyVals = q.groupBy.map(function (e) { return evalExpr(e, { row: objs[g] }); });
+          var keyVals = q.groupBy.map(function (e) { return evalExpr(substAliases(e), { row: objs[g] }); });
           var key = JSON.stringify(keyVals);
           if (!map[key]) { map[key] = { rows: [], first: objs[g], keyVals: keyVals }; order.push(key); }
           map[key].rows.push(objs[g]);
         }
         groups = order.map(function (k) { return map[k]; });
       } else {
-        if (objs.length) groups = [{ rows: objs, first: objs[0], keyVals: [] }];
+        /* An aggregate with no GROUP BY is one group, even when the WHERE matched
+           nothing: SELECT COUNT(*) over no rows is 0, and SUM/AVG/MIN/MAX are
+           NULL. It used to return an empty table, which reads as "the query
+           broke" instead of "there is nothing to count". */
+        groups = [{ rows: objs, first: objs[0] || {}, keyVals: [] }];
       }
     } else {
       groups = objs.map(function (o) { return { rows: [o], first: o, keyVals: [] }; });
     }
 
-    if (q.having) groups = groups.filter(function (gr) { return evalExpr(q.having, { row: gr.first, agg: { rows: gr.rows } }); });
+    if (q.having) groups = groups.filter(function (gr) { return evalExpr(substAliases(q.having), { row: gr.first, agg: { rows: gr.rows } }); });
 
     // expand select list
     var items = [];
