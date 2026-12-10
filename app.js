@@ -630,8 +630,13 @@
     });
     html += '</div><div id="plFb" class="fb" style="display:none"></div></div>';
     setView(html);
+    var answered = false;
     document.getElementById('plOpts').addEventListener('click', function (e) {
-      var b = e.target.closest('.opt'); if (!b) return;
+      var b = e.target.closest('.opt'); if (!b || answered) return;
+      /* one tap answers one question: a second tap used to record a phantom
+         answer and skip the next question, which skewed the whole report */
+      answered = true;
+      Array.prototype.forEach.call(this.querySelectorAll('.opt'), function (o) { o.disabled = true; });
       var oi = +b.getAttribute('data-o');
       var ok = oi === q.a;
       Array.prototype.forEach.call(this.querySelectorAll('.opt'), function (o, i) {
