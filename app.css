@@ -1,3 +1,4 @@
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 :root{
   --bg:#0b1220; --bg2:#0f1a2b; --surface:#131f33; --surface2:#182741; --line:#22314b;
   --text:#e9eefb; --muted:#9fb0cc; --accent:#3ddc97; --accent2:#4f8cff; --warn:#ffb84d; --bad:#ff6b6b;
@@ -176,3 +177,6 @@ table.sheet input:focus{outline:2px solid var(--accent2);outline-offset:0}
   .btn{width:100%}
   .row .btn{width:auto}
 }
+
+/* keyboard users get a visible ring; touch and mouse clicks are unchanged */
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
