@@ -19,7 +19,7 @@
         }
         t.push({ k: 'str', v: v }); i = j + 1; continue;
       }
-      if (/[0-9]/.test(c)) { j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; t.push({ k: 'num', v: parseFloat(s.slice(i, j)) }); i = j; continue; }
+      if (/[0-9]/.test(c)) { j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; t.push({ k: 'num', v: parseFloat(s.slice(i, j)), d: s.slice(i, j).indexOf('.') >= 0 }); i = j; continue; }
       if (/[A-Za-z_\u0600-\u06FF]/.test(c)) { j = i; while (j < s.length && /[A-Za-z0-9_$\u0600-\u06FF]/.test(s[j])) j++; t.push({ k: 'id', v: s.slice(i, j) }); i = j; continue; }
       var two = s.substr(i, 2);
       if (two === '<=' || two === '>=' || two === '<>' || two === '!=' || two === '||') { t.push({ k: 'op', v: two }); i += 2; continue; }
@@ -166,7 +166,7 @@
   };
   Parser.prototype.parsePrimary = function () {
     var x = this.next();
-    if (x.k === 'num') return { t: 'num', v: x.v };
+    if (x.k === 'num') return { t: 'num', v: x.v, d: !!x.d };
     if (x.k === 'str') return { t: 'str', v: x.v };
     if (x.k === 'op' && x.v === '(') {
       if (this.isKw('select')) { var sq = this.parseQuery(); this.expectOp(')'); return { t: 'sub', q: sq }; }
@@ -279,7 +279,15 @@
         if (n.op === '+') return x + y;
         if (n.op === '-') return x - y;
         if (n.op === '*') return x * y;
-        if (n.op === '/') return y === 0 ? null : x / y;
+        if (n.op === '/') {
+          if (y === 0) return null;
+          /* SQL divides two integers into an integer: 7 / 2 is 3, so id / 2 = 1 also
+             matches the odd ids. A decimal written anywhere in the expression
+             (7.0 / 2) keeps the fraction, which is what SQLite and Postgres do and
+             what JavaScript would have done in both cases. */
+          var q = x / y;
+          return (Number.isInteger(x) && Number.isInteger(y) && !hasDecimal(n)) ? (q < 0 ? Math.ceil(q) : Math.floor(q)) : q;
+        }
         if (n.op === '%') return y === 0 ? null : x % y;
         throw new Error('معامل غير معروف: ' + n.op);
       }
@@ -395,6 +403,20 @@
   }
 
   var CURRENT_DB = null;
+  /* did the person write a decimal point anywhere in this expression? "7.0 / 2"
+     has to stay 3.5 even though 7.0 parses to the number 7 */
+  function hasDecimal(n) {
+    if (!n || typeof n !== 'object') return false;
+    if (n._dec !== undefined) return n._dec;
+    var d = false;
+    if (n.t === 'num') d = !!n.d;
+    else if (n.t === 'bin') d = hasDecimal(n.l) || hasDecimal(n.r);
+    else if (n.t === 'un') d = hasDecimal(n.e);
+    else if (n.t === 'fn') d = (n.args || []).some(hasDecimal);
+    n._dec = d;
+    return d;
+  }
+
   function exec(db, sql) {
     var prevDb = CURRENT_DB; CURRENT_DB = db;
     try { return execParsed(db, sql); } finally { CURRENT_DB = prevDb; }
