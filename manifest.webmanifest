@@ -1,0 +1,33 @@
+{
+ "name": "DataForge — كورس تحليل بيانات",
+ "short_name": "DataForge",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0b1220",
+ "theme_color": "#0d1420",
+ "description": "كورس تحليل بيانات بالعربي: Excel وSQL والإحصاء وPower BI، دروس وتمارين في الصفحة، من غير حساب.",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
