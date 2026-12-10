@@ -612,6 +612,12 @@
   }
 
   function orderVal(expr, o) {
+    // ORDER BY 1 / ORDER BY 2 ... sorts by the select column at that position
+    if (expr.t === 'num') {
+      var pos = expr.v;
+      if (pos === Math.floor(pos) && pos >= 1 && pos <= o.vals.length) return o.vals[pos - 1];
+      return expr.v;
+    }
     // ORDER BY may use a select alias
     if (expr.t === 'col' && !expr.table) {
       var k = expr.name.toLowerCase();

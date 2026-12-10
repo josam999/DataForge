@@ -398,6 +398,17 @@
     for (var j = 0; j < sa.length; j++) if (sa[j] !== sb[j]) return false;
     return true;
   }
+  /* Arabic counted noun: 1 → واحد, 2 → dual, 3–10 → plural, 11+ → singular accusative */
+  function arCount(n, one, two, few, many) {
+    n = Math.abs(Math.round(+n || 0));
+    if (n === 0) return 'صفر ' + few;
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + few;
+    return n + ' ' + many;
+  }
+  function arRows(n) { return arCount(n, 'صف واحد', 'صفين', 'صفوف', 'صفًا'); }
+  function arCols(n) { return arCount(n, 'عمود واحد', 'عمودين', 'أعمدة', 'عمودًا'); }
   function resultTable(r, limit) {
     var h = '<div class="result-tbl"><table class="tbl"><thead><tr>';
     r.columns.forEach(function (c) { h += '<th>' + esc(c) + '</th>'; });
@@ -423,12 +434,12 @@
       try { got = runSQL(sql); } catch (e) { show('no', 'خطأ في الاستعلام: ' + esc(e.message)); return false; }
       var exp;
       try { exp = runSQL(p.expect); } catch (e) { show('no', 'في مشكلة في التمرين نفسه، بلّغني.'); return false; }
-      out.innerHTML = '<div class="small muted" style="margin-top:10px">نتيجة استعلامك (' + got.rows.length + ' صف):</div>' + resultTable(got, 12);
+      out.innerHTML = '<div class="small muted" style="margin-top:10px">نتيجة استعلامك (' + arRows(got.rows.length) + '):</div>' + resultTable(got, 12);
       if (!compare) return true;
-      if (sameResult(got, exp, !!p.ordered)) { onOk(); show('ok', '✓ صح. النتيجة مطابقة (' + exp.rows.length + ' صف).'); return true; }
+      if (sameResult(got, exp, !!p.ordered)) { onOk(); show('ok', '✓ صح. النتيجة مطابقة (' + arRows(exp.rows.length) + ').'); return true; }
       if (sameResult(got, exp, false) && p.ordered) { show('no', 'النتيجة نفسها بالظبط، بس الترتيب مش مظبوط. استخدم ORDER BY في آخر الاستعلام.'); return false; }
-      var msg = 'النتيجة مش مطابقة. استعلامك رجّع ' + got.rows.length + ' صف و' + got.columns.length + ' عمود.';
-      if (got.columns.length !== exp.columns.length) msg += ' المطلوب ' + exp.columns.length + ' عمود.';
+      var msg = 'النتيجة مش مطابقة. استعلامك رجّع ' + arRows(got.rows.length) + ' و' + arCols(got.columns.length) + '.';
+      if (got.columns.length !== exp.columns.length) msg += ' المطلوب ' + arCols(exp.columns.length) + '.';
       show('no', msg);
       return false;
     }
