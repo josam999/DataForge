@@ -299,7 +299,7 @@
       for (var ci = 0; ci < head.length; ci++) {
         var ref = head[ci] + n;
         if (tset[ref]) {
-          h += '<td class="target"><input data-cell="' + esc(ref) + '" inputmode="text" autocomplete="off" spellcheck="false" placeholder="=' + esc(ref) + '"></td>';
+          h += '<td class="target"><input data-cell="' + esc(ref) + '" inputmode="text" autocomplete="off" spellcheck="false" placeholder="=' + esc(ref) + '"><i class="cellval"></i></td>';
         } else {
           var v = r[ci];
           var isNum = typeof v === 'number';
@@ -319,6 +319,38 @@
   }
   function bindExcel(p, show, onOk) {
     var targets = p.cells || [{ cell: p.cell, expect: p.expect }];
+    /* a spreadsheet shows the value of the cell you are typing in, not just the
+       formula. Without this the learner never saw whether the formula worked
+       until they pressed check. */
+    function paintValues() {
+      var base = sheetCells(p);
+      var inputs = document.querySelectorAll('table.sheet input');
+      var learner = {};
+      for (var i = 0; i < inputs.length; i++) {
+        var ref = inputs[i].getAttribute('data-cell');
+        var v = inputs[i].value.trim();
+        if (v) learner[ref] = v;
+      }
+      var sheet = null, broken = false;
+      try { sheet = new DF.Sheet(Object.assign({}, base, learner)); } catch (e) { broken = true; }
+      for (var j = 0; j < inputs.length; j++) {
+        var ref2 = inputs[j].getAttribute('data-cell');
+        var slot = inputs[j].parentNode.querySelector('.cellval');
+        if (!slot) continue;
+        if (!learner[ref2]) { slot.textContent = ''; slot.className = 'cellval'; continue; }
+        if (broken) { slot.textContent = 'مش عارف يحسبها'; slot.className = 'cellval bad'; continue; }
+        try {
+          var out = sheet.value(ref2);
+          slot.textContent = '= ' + fmt(out);
+          slot.className = 'cellval';
+        } catch (e) {
+          slot.textContent = e && e.message ? e.message : 'خطأ في المعادلة';
+          slot.className = 'cellval bad';
+        }
+      }
+    }
+    var sheetInputs = document.querySelectorAll('table.sheet input');
+    for (var si = 0; si < sheetInputs.length; si++) sheetInputs[si].addEventListener('input', paintValues);
     window.__dfCheck = function () {
       var base = sheetCells(p);
       var inputs = document.querySelectorAll('table.sheet input');
