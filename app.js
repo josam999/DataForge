@@ -248,7 +248,7 @@ function labelOptions(root) {
     html += '</div>';
     if (st.project) {
       html += '<div class="card"><div class="spread"><b>مشروع المرحلة</b><span class="pill">' + (st.project.tasks ? st.project.tasks.length : 0) + ' خطوات</span></div>';
-      html += '<h3 style="margin-top:8px">' + esc(st.project.title) + '</h3><p class="muted small">' + esc(st.project.desc) + '</p>';
+      html += '<h2 style="margin-top:8px;font-size:16.5px">' + esc(st.project.title) + '</h2><p class="muted small">' + esc(st.project.desc) + '</p>';
       html += '<ol class="small" style="padding-inline-start:20px;color:#dbe4f6">';
       (st.project.tasks || []).forEach(function (t) { html += '<li>' + esc(t) + '</li>'; });
       html += '</ol>';
@@ -848,10 +848,10 @@ function labelOptions(root) {
     var html = '<div class="crumbs"><a href="#/">الرئيسية</a> / تحديد المستوى</div>';
     html += '<div class="card"><span class="pill">تقرير تحديد المستوى</span>';
     html += '<div class="lvl" style="color:' + (pl.pct >= 55 ? '#3ddc97' : '#ffb84d') + '">' + pl.pct + '%</div>';
-    html += '<h2 style="margin-top:0">' + esc(pl.label) + '</h2>';
+    html += '<h1 style="margin-top:0;font-size:19px">' + esc(pl.label) + '</h1>';
     html += '<p class="small muted">اتحسب من ' + (pl.answers ? pl.answers.length : 0) + ' سؤال، ووزن كل سؤال حسب صعوبته.</p></div>';
 
-    html += '<div class="card"><h3 style="margin-top:0">مستواك في كل جزء</h3>';
+    html += '<div class="card"><h2 style="margin-top:0;font-size:16.5px">مستواك في كل جزء</h2>';
     var gaps = [];
     PLACE.topics.forEach(function (t) {
       var sc = topicScore(pl, t.id);
@@ -862,17 +862,17 @@ function labelOptions(root) {
     html += '</div>';
 
     html += '<div class="grid two">';
-    html += '<div class="card"><h3 style="margin-top:0">القوي عندك</h3>';
+    html += '<div class="card"><h2 style="margin-top:0;font-size:16.5px">القوي عندك</h2>';
     var strong = PLACE.topics.filter(function (t) { return topicScore(pl, t.id) >= 75; });
     if (strong.length) { html += '<ul style="padding-inline-start:18px;margin:0">'; strong.forEach(function (t) { html += '<li>' + esc(t.ar) + ' (' + topicScore(pl, t.id) + '%)</li>'; }); html += '</ul>'; }
     else html += '<p class="small muted">لسه مفيش جزء وصل 75%. طبيعي لو مبتدئ، وهيتغير بعد أول مرحلتين.</p>';
     html += '</div>';
-    html += '<div class="card"><h3 style="margin-top:0">الناقص عندك</h3>';
+    html += '<div class="card"><h2 style="margin-top:0;font-size:16.5px">الناقص عندك</h2>';
     if (gaps.length) { html += '<ul style="padding-inline-start:18px;margin:0">'; gaps.forEach(function (g) { html += '<li>' + esc(g.ar) + ' (' + g.sc + '%)</li>'; }); html += '</ul>'; }
     else html += '<p class="small muted">مفيش جزء تحت 75%. روّح على المشروع النهائي ومراجعة المقابلات.</p>';
     html += '</div></div>';
 
-    html += '<div class="card"><h3 style="margin-top:0">ترتيب المذاكرة المقترح</h3>';
+    html += '<div class="card"><h2 style="margin-top:0;font-size:16.5px">ترتيب المذاكرة المقترح</h2>';
     var order = PLACE.order.slice();
     var plan = order.map(function (id) { return { id: id, sc: topicScore(pl, id) }; });
     var i = 0;
@@ -1095,7 +1095,7 @@ function labelOptions(root) {
     if (S.placement) {
       html += '<div class="card"><div class="spread"><b>تحديد المستوى</b><span class="pill">' + esc(S.placement.label) + '</span></div><p class="small muted" style="margin:8px 0 10px">آخر اختبار: ' + esc(S.placement.pct) + '% — <a href="#/placement">شوف التقرير كامل</a></p></div>';
     }
-    html += '<div class="card"><h3 style="margin-top:0">بياناتك</h3><p class="small muted">كل حاجة محفوظة على جهازك في المتصفح. مفيش حساب ولا سيرفر، ومفيش حاجة بتترفع. لو مسحت بيانات المتصفح أو غيّرت الجهاز، التقدم بيضيع — عشان كده فيه نسخة احتياطية.</p>';
+    html += '<div class="card"><h2 style="margin-top:0;font-size:16.5px">بياناتك</h2><p class="small muted">كل حاجة محفوظة على جهازك في المتصفح. مفيش حساب ولا سيرفر، ومفيش حاجة بتترفع. لو مسحت بيانات المتصفح أو غيّرت الجهاز، التقدم بيضيع — عشان كده فيه نسخة احتياطية.</p>';
     html += '<div class="row" style="margin:4px 0 10px"><button class="btn mint sm" id="exportBtn">نزّل نسخة احتياطية</button><button class="btn ghost sm" id="importBtn">استورد نسخة</button></div>';
     html += '<p class="small muted" style="margin:0 0 12px">النسخة ملف صغير فيه كل تقدمك ونتيجة تحديد المستوى. الاستيراد بيضيف على اللي عندك ومش بيمسح حاجة.</p>';
     html += '<p class="fb" id="importNote" style="display:none"></p>';
