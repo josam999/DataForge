@@ -65,8 +65,18 @@
       var mine = L(id), theirs = rl[id] || {};
       mine.read = !!(mine.read || theirs.read);
       mine.practice = !!(mine.practice || theirs.practice);
-      var mq = mine.quiz || { s: 0, t: 0 }, tq = theirs.quiz || { s: 0, t: 0 };
-      mine.quiz = { s: Math.max(mq.s || 0, tq.s || 0), t: Math.max(mq.t || 0, tq.t || 0) };
+      /* the higher ratio wins, not the higher numbers: taking max(correct) and
+         max(total) separately invented a score nobody got (3/5 here and 4/4 in the
+         other tab was stored as 4/5). Same rule the import merge uses. */
+      var mq = mine.quiz, tq = theirs.quiz;
+      var mo = mq && typeof mq === 'object' && typeof mq.s === 'number' && typeof mq.t === 'number';
+      var to = tq && typeof tq === 'object' && typeof tq.s === 'number' && typeof tq.t === 'number';
+      if (mo && to) {
+        var rm = mq.t > 0 ? mq.s / mq.t : 0, rt = tq.t > 0 ? tq.s / tq.t : 0;
+        mine.quiz = rt > rm ? { s: tq.s, t: tq.t } : { s: mq.s, t: mq.t };
+      } else if (to) mine.quiz = { s: tq.s, t: tq.t };
+      else if (mo) mine.quiz = { s: mq.s, t: mq.t };
+      else delete mine.quiz;
     });
     if (r.placement && (!S.placement || (r.placement.at || 0) > (S.placement.at || 0))) S.placement = r.placement;
     if (r.last && !S.last) S.last = r.last;
