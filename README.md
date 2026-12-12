@@ -76,6 +76,8 @@ Open <https://josam999.github.io/DataForge/>. That is the whole install. On a ph
 
 Saved in `localStorage` under `dataforge.progress.v1`. Clearing site data or the browser's cache wipes it, and **تقدمي → مسح التقدم** resets it on purpose.
 
+To survive that, **تقدمي → بياناتك** has **نزّل نسخة احتياطية** and **استورد نسخة**. The export is one small JSON file with every lesson, every quiz score, every solved exercise and the placement report. Importing adds to what is already in the browser and never deletes: per lesson the further-along value wins, and the newer placement report is kept. A file that is not a DataForge backup, or is truncated, is refused before anything is written.
+
 ## Files
 
 | File | What it is |
@@ -88,10 +90,10 @@ Saved in `localStorage` under `dataforge.progress.v1`. Clearing site data or the
 | `content2.js` | stages 5–8: algorithms, Power BI, final project, interviews |
 | `glossary.js` | the 101 terms |
 | `placement.js` | the placement questions and areas |
-| `app.js` | routing, progress, the practice widgets, the placement report |
+| `app.js` | routing, progress, the practice widgets, the placement report, the progress export/import |
 | `LICENSE` | MIT |
 
-Nine files, about 300 KB of text, no dependencies and no build step.
+Nine files, about 330 KB of text, no dependencies and no build step.
 
 ## Tech, honestly
 

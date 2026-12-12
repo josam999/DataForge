@@ -198,6 +198,7 @@ function labelOptions(root) {
     html += '<div class="card"><div class="spread"><b>تقدمك</b><span class="pill">' + ov.done + ' / ' + ov.total + ' درس</span></div><div class="bar"><i style="width:' + ov.pct + '%"></i></div>';
     if (pl) html += '<p class="small muted" style="margin:10px 0 0">آخر تحديد مستوى: <b style="color:#e9eefb">' + esc(pl.label) + '</b> — <a href="#/placement">شوف التقرير</a></p>';
     else html += '<p class="small muted" style="margin:10px 0 0">لسه معملتش اختبار تحديد المستوى. عشر دقايق وهتعرف تبدأ منين.</p>';
+    html += '<p class="small muted" style="margin:8px 0 0"><a href="#/progress">نسخة احتياطية من تقدمك</a></p>';
     html += '</div>';
     html += '<div class="card"><div class="spread"><b>المصطلحات</b><span class="pill">' + GLOSS.length + ' مصطلح</span></div><p class="small muted" style="margin:8px 0 10px">كل مصطلح بالعربي والإنجليزي، بتعريف ومثال، مرتب على المراحل ومتظبط بالبحث.</p><a class="btn ghost sm" href="#/glossary">افتح قسم المصطلحات</a></div>';
     html += '</div>';
@@ -882,6 +883,193 @@ function labelOptions(root) {
     document.getElementById('plAgain').addEventListener('click', function () { S.placement = null; save(); startTest(); });
   }
 
+  /* ---------------- backup: export / import ---------------- */
+  var EXPORT_KIND = 'dataforge-progress';
+  var EXPORT_VERSION = 1;
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fileStamp(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes());
+  }
+  function exportText() {
+    return JSON.stringify({
+      app: 'DataForge',
+      kind: EXPORT_KIND,
+      version: EXPORT_VERSION,
+      exportedAt: new Date().toISOString(),
+      lessonsInCourse: LESSONS.length,
+      state: S
+    }, null, 2);
+  }
+  function downloadProgress() {
+    var name = 'dataforge-progress-' + fileStamp(new Date()) + '.json';
+    try {
+      var text = exportText();
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+      toast('نزلت النسخة: ' + name);
+    } catch (e) {
+      toast('مقدرتش أنزل الملف. جرّب من متصفح تاني.');
+    }
+  }
+
+  function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  /* Turn whatever came out of the file into a clean state, keeping only fields
+     the app understands. Returns null when the payload is not usable at all. */
+  function cleanState(raw) {
+    if (!isObj(raw)) return null;
+    if (!isObj(raw.lessons)) return null;
+    var out = { lessons: {}, placement: null, last: null, started: num(raw.started) || Date.now() };
+    var kept = 0, skipped = 0, id;
+    for (id in raw.lessons) {
+      if (!Object.prototype.hasOwnProperty.call(raw.lessons, id)) continue;
+      if (!BYID[id]) { skipped++; continue; }
+      var l = raw.lessons[id];
+      if (!isObj(l)) { skipped++; continue; }
+      var c = {};
+      if (l.read) c.read = 1;
+      if (l.practice) c.practice = 1;
+      if (isObj(l.quiz)) {
+        var s = Math.max(0, Math.floor(num(l.quiz.s)));
+        var t = Math.max(0, Math.floor(num(l.quiz.t)));
+        if (t > 0) c.quiz = { s: Math.min(s, t), t: t };
+      }
+      if (Object.keys(c).length) { out.lessons[id] = c; kept++; }
+    }
+    if (typeof raw.last === 'string' && BYID[raw.last]) out.last = raw.last;
+    var p = raw.placement;
+    if (isObj(p) && p.done) {
+      var topics = {};
+      if (isObj(p.topics)) {
+        for (var k in p.topics) {
+          if (!Object.prototype.hasOwnProperty.call(p.topics, k)) continue;
+          var tt = p.topics[k];
+          if (isObj(tt)) topics[k] = { asked: Math.max(0, Math.floor(num(tt.asked))), correct: Math.max(0, Math.floor(num(tt.correct))) };
+        }
+      }
+      var answers = [];
+      if (Array.isArray(p.answers)) p.answers.forEach(function (a) {
+        if (isObj(a)) answers.push({ id: String(a.id == null ? '' : a.id), level: num(a.level), correct: a.correct ? 1 : 0, topic: a.topic == null ? null : String(a.topic) });
+      });
+      out.placement = {
+        done: true,
+        at: num(p.at) || Date.now(),
+        pct: Math.min(100, Math.max(0, Math.round(num(p.pct)))),
+        label: String(p.label == null ? '' : p.label).slice(0, 120),
+        topics: topics,
+        answers: answers
+      };
+    }
+    return { state: out, kept: kept, skipped: skipped };
+  }
+
+  /* Read a backup file. Nothing here touches S: a bad file cannot change progress. */
+  function readBackup(text) {
+    if (typeof text !== 'string' || !text.length) return { error: 'الملف فاضي.' };
+    if (text.length > 4 * 1024 * 1024) return { error: 'الملف كبير أكتر من أي نسخة تقدم.' };
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) { return { error: 'الملف مش مقروء، ممكن يكون ناقص أو مش JSON.' }; }
+    if (!isObj(obj)) return { error: 'محتوى الملف مش نسخة من DataForge.' };
+    if (obj.kind !== EXPORT_KIND) return { error: 'الملف ده مش نسخة تقدم من DataForge.' };
+    var v = Math.floor(num(obj.version));
+    if (v < 1) return { error: 'الملف مالوش إصدار صالح.' };
+    if (v > EXPORT_VERSION) return { error: 'الملف من إصدار أحدث من التطبيق.' };
+    var cleaned = cleanState(obj.state);
+    if (!cleaned) return { error: 'بيانات التقدم جوه الملف ناقصة أو مش سليمة.' };
+    return { state: cleaned.state, kept: cleaned.kept, skipped: cleaned.skipped, exportedAt: obj.exportedAt || null };
+  }
+
+  function mergeLesson(a, b) {
+    var out = {};
+    if ((a && a.read) || (b && b.read)) out.read = 1;
+    if ((a && a.practice) || (b && b.practice)) out.practice = 1;
+    var qa = a && a.quiz, qb = b && b.quiz;
+    if (qa && qb) {
+      var ra = qa.t ? qa.s / qa.t : 0, rb = qb.t ? qb.s / qb.t : 0;
+      out.quiz = rb > ra ? { s: qb.s, t: qb.t } : { s: qa.s, t: qa.t };
+    } else if (qa) out.quiz = { s: qa.s, t: qa.t };
+    else if (qb) out.quiz = { s: qb.s, t: qb.t };
+    return out;
+  }
+
+  function sameQuiz(a, b) {
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    return a.s === b.s && a.t === b.t;
+  }
+  function lessonChanged(before, after) {
+    return !!(after.read && !before.read) ||
+      !!(after.practice && !before.practice) ||
+      !sameQuiz(before.quiz, after.quiz);
+  }
+
+  /* Merge: never delete, never go backwards. Per lesson the further-along value
+     wins (read/practice stick, the higher quiz ratio wins); the newer placement
+     report wins; the earliest start date is kept. */
+  function mergeState(incoming) {
+    var out = {
+      lessons: {},
+      placement: S.placement,
+      last: S.last || incoming.last || null,
+      started: Math.min(num(S.started) || Date.now(), num(incoming.started) || Date.now())
+    };
+    var added = 0, improved = 0, ids = {}, id;
+    for (id in S.lessons) if (Object.prototype.hasOwnProperty.call(S.lessons, id)) ids[id] = 1;
+    for (id in incoming.lessons) if (Object.prototype.hasOwnProperty.call(incoming.lessons, id)) ids[id] = 1;
+    for (id in ids) {
+      if (!BYID[id]) continue;
+      var mine = S.lessons[id], theirs = incoming.lessons[id];
+      var merged = mergeLesson(mine, theirs);
+      out.lessons[id] = merged;
+      if (!mine && theirs) added++;
+      else if (mine && lessonChanged(mine, merged)) improved++;
+    }
+    var pa = S.placement, pb = incoming.placement;
+    if (pb && (!pa || num(pb.at) > num(pa.at))) out.placement = pb;
+    return { state: out, added: added, improved: improved };
+  }
+
+  function rejectImport(msg) {
+    toast('اتلغى: ' + msg);
+    var note = document.getElementById('importNote');
+    if (note) { note.textContent = 'الملف اترفض: ' + msg + ' تقدمك زي ما هو، مفيش حاجة اتغيرت.'; note.className = 'fb bad'; note.style.display = ''; }
+  }
+  function importProgress(file) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) { rejectImport('الملف كبير أكتر من أي نسخة تقدم.'); return; }
+    var fr = new FileReader();
+    fr.onerror = function () { rejectImport('مقدرتش أقرا الملف.'); };
+    fr.onload = function () {
+      var res = readBackup(String(fr.result || ''));
+      if (res.error) { rejectImport(res.error); return; }
+      var st = res.state;
+      var nLessons = Object.keys(st.lessons).length;
+      var when = res.exportedAt ? new Date(res.exportedAt) : null;
+      var lines = [];
+      lines.push('الملف فيه تقدم في ' + nLessons + ' درس' + (st.placement ? '، ونتيجة تحديد مستوى ' + st.placement.pct + '%' : '') + '.');
+      if (when && !isNaN(when.getTime())) lines.push('تاريخ النسخة: ' + when.toLocaleDateString('ar-EG'));
+      if (res.skipped) lines.push(res.skipped + ' عنصر في الملف مش موجود في الكورس وهيتجاهل.');
+      lines.push('هيتضاف على تقدمك الحالي، ومفيش حاجة هتتمسح: لكل درس هيتحفظ الأبعد (الشرح والتمرين ثابتين، والنتيجة الأعلى هي اللي تفضل).');
+      lines.push('نكمّل؟');
+      if (!confirm(lines.join('\n\n'))) { toast('اتلغى الاستيراد، تقدمك زي ما هو'); return; }
+      var m = mergeState(st);
+      S = m.state;
+      save();
+      toast('تم الاستيراد: ' + m.added + ' درس اتضاف' + (m.improved ? '، و' + m.improved + ' نتيجة اتحسنت' : ''));
+      route();
+    };
+    fr.readAsText(file);
+  }
+
   /* ---------------- progress ---------------- */
   function renderProgress() {
     var ov = overall();
@@ -897,8 +1085,17 @@ function labelOptions(root) {
     if (S.placement) {
       html += '<div class="card"><div class="spread"><b>تحديد المستوى</b><span class="pill">' + esc(S.placement.label) + '</span></div><p class="small muted" style="margin:8px 0 10px">آخر اختبار: ' + esc(S.placement.pct) + '% — <a href="#/placement">شوف التقرير كامل</a></p></div>';
     }
-    html += '<div class="card"><h3 style="margin-top:0">بياناتك</h3><p class="small muted">كل حاجة محفوظة على جهازك في المتصفح. مفيش حساب ولا سيرفر، ومفيش حاجة بتترفع. لو مسحت بيانات المتصفح هتضيع، فخد بالك.</p><button class="btn ghost sm" id="reset">مسح التقدم والبدء من جديد</button></div>';
+    html += '<div class="card"><h3 style="margin-top:0">بياناتك</h3><p class="small muted">كل حاجة محفوظة على جهازك في المتصفح. مفيش حساب ولا سيرفر، ومفيش حاجة بتترفع. لو مسحت بيانات المتصفح أو غيّرت الجهاز، التقدم بيضيع — عشان كده فيه نسخة احتياطية.</p>';
+    html += '<div class="row" style="margin:4px 0 10px"><button class="btn mint sm" id="exportBtn">نزّل نسخة احتياطية</button><button class="btn ghost sm" id="importBtn">استورد نسخة</button></div>';
+    html += '<p class="small muted" style="margin:0 0 12px">النسخة ملف صغير فيه كل تقدمك ونتيجة تحديد المستوى. الاستيراد بيضيف على اللي عندك ومش بيمسح حاجة.</p>';
+    html += '<p class="fb" id="importNote" style="display:none"></p>';
+    html += '<input type="file" id="importFile" accept="application/json,.json" style="display:none">';
+    html += '<button class="btn ghost sm" id="reset">مسح التقدم والبدء من جديد</button></div>';
     setView(html);
+    document.getElementById('exportBtn').addEventListener('click', downloadProgress);
+    var importFile = document.getElementById('importFile');
+    document.getElementById('importBtn').addEventListener('click', function () { importFile.value = ''; importFile.click(); });
+    importFile.addEventListener('change', function () { if (importFile.files && importFile.files[0]) importProgress(importFile.files[0]); });
     document.getElementById('reset').addEventListener('click', function () {
       if (!confirm('متأكد إنك عايز تمسح كل التقدم؟ الخطوة دي مش بترجع.')) return;
       S = { lessons: {}, placement: null, last: null, started: Date.now() }; save();
