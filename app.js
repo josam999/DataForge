@@ -8,18 +8,23 @@
   var KEY = 'dataforge.progress.v1';
 
   /* ---------------- state ---------------- */
+  var stateUnreadable = false;
   var S = load();
   function load() {
+    var text = null;
+    try { text = localStorage.getItem(KEY); } catch (e) {}
     try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) { var o = JSON.parse(raw); o.lessons = o.lessons || {}; return o; }
-    } catch (e) {}
+      if (text) { var o = JSON.parse(text); o.lessons = o.lessons || {}; return o; }
+    } catch (e) {
+      stateUnreadable = true;
+      try { localStorage.setItem(KEY + '.unreadable', text); } catch (err) {}
+    }
     return { lessons: {}, placement: null, last: null, started: Date.now() };
   }
   var saveWarned = false;
   /* a toast would be overwritten by whatever message the caller shows next, so the
      warning gets its own line that stays until the page is reloaded */
-  function warnSave() {
+  function warnBar(text) {
     var n = document.getElementById('saveWarn');
     if (!n) {
       n = document.createElement('div');
@@ -27,8 +32,9 @@
       n.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:99;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)';
       document.body.appendChild(n);
     }
-    n.textContent = 'مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.';
+    n.textContent = text;
   }
+  function warnSave() { warnBar('مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.'); }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { if (!saveWarned) { saveWarned = true; try { warnSave(); } catch (err) {} } }
@@ -878,4 +884,5 @@ function labelOptions(root) {
   /* ---------------- init ---------------- */
   if (!location.hash) location.hash = '#/';
   route();
+  if (stateUnreadable) setTimeout(function () { warnBar('تقدمك المحفوظ مقروء غلط، فبدأنا من الأول. النص القديم محفوظ في المتصفح.'); }, 300);
 })();
