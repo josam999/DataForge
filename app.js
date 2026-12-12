@@ -61,6 +61,23 @@
   function L(id) { return S.lessons[id] || (S.lessons[id] = {}); }
 
   /* ---------------- lesson index ---------------- */
+
+/* Screen readers read the letter key first, so an option announced itself as
+   "A …" before the answer. The letter stays visible and leaves the accessibility
+   tree; the button's name becomes the answer text alone. */
+function labelOptions(root) {
+  (root || document).querySelectorAll('button').forEach(function (b) {
+    var key = b.querySelector('.key, .k');
+    if (!key || b.getAttribute('aria-label')) return;
+    var full = (b.textContent || '').trim();
+    var letter = (key.textContent || '').trim();
+    var text = full.indexOf(letter) === 0 ? full.slice(letter.length).trim() : full;
+    if (!text) return;
+    key.setAttribute('aria-hidden', 'true');
+    b.setAttribute('aria-label', text);
+  });
+}
+
   var LESSONS = [], BYID = {}, STAGE_BY_ID = {};
   COURSE.stages.forEach(function (st) {
     STAGE_BY_ID[st.id] = st;
@@ -110,11 +127,12 @@
     toastTimer = setTimeout(function () { t.className = 'toast'; }, 2200);
   }
   function view() { return document.getElementById('view'); }
-  function setView(html) { var v = view(); v.innerHTML = html; window.scrollTo(0, 0); }
+  function setView(html) { var v = view(); v.innerHTML = html; labelOptions(v); window.scrollTo(0, 0); }
 
   /* ---------------- routing ---------------- */
   function route() {
     var hash = location.hash || '#/';
+    setTimeout(function () { labelOptions(document.getElementById('view')); }, 0);
     var parts = hash.replace(/^#\/?/, '').split('/');
     var nav = document.querySelectorAll('.topnav a');
     for (var i = 0; i < nav.length; i++) {
