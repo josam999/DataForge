@@ -189,6 +189,16 @@ table.sheet input:focus{outline:2px solid var(--accent2);outline-offset:0}
    with 270px of empty space on each side and every stage in one long stack.
    Width and arrangement only: no colour, type or component changes. */
 @media (min-width:1100px){
+  :root{--measure:40rem}
   .app{max-width:1180px}
   .grid:has(> .stage-card){grid-template-columns:1fr 1fr}
+}
+
+/* ---------- desktop: prose gets a readable measure ----------
+   Cards stay wide; the text inside them does not run the full width. A 1152px line
+   of Arabic is about 150 characters. Tables, code and the sheet keep their width,
+   because those need it. */
+@media (min-width:1100px){
+  #app p, #app li, #app h2, #app h3, #app .goals{max-width:var(--measure, 40rem);margin-inline:auto}
+  #app .tbl, #app .tbl p, #app .tbl li, #app .sheetwrap, #app .sheet, #app pre, #app .example pre{max-width:none}
 }
