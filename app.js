@@ -658,8 +658,27 @@
 
   /* ---------------- placement ---------------- */
   var P = null;
+  /* The placement test lives in memory only: a refresh at question 10 of 30 threw
+     away every answer. Mirror it to sessionStorage and resume. */
+  var PLACE_RUN_KEY = 'dataforge.placementrun.v1';
+  function savePlacementRun() {
+    try {
+      if (P && P.answers && P.answers.length) sessionStorage.setItem(PLACE_RUN_KEY, JSON.stringify(P));
+      else sessionStorage.removeItem(PLACE_RUN_KEY);
+    } catch (e) {}
+  }
+  function loadPlacementRun() {
+    try {
+      var r = JSON.parse(sessionStorage.getItem(PLACE_RUN_KEY) || 'null');
+      return r && typeof r.i === 'number' && Array.isArray(r.answers) && r.topics ? r : null;
+    } catch (e) { return null; }
+  }
   function renderPlacement() {
     if (P) return drawQuestion();
+    /* a run interrupted by a refresh resumes straight away, without making the
+       learner press start again */
+    var saved = loadPlacementRun();
+    if (saved) { P = saved; return drawQuestion(); }
     if (S.placement && S.placement.done) return drawReport(S.placement);
     var html = '<div class="crumbs"><a href="#/">الرئيسية</a> / تحديد المستوى</div>';
     html += '<div class="card"><h1 style="margin-top:0">اختبار تحديد المستوى</h1>';
@@ -670,8 +689,11 @@
     document.getElementById('plStart').addEventListener('click', startTest);
   }
   function startTest() {
+    var run = loadPlacementRun();
+    if (run) { P = run; drawQuestion(); return; }
     P = { asked: [], answers: [], topics: {}, i: 0, max: 30 };
     PLACE.topics.forEach(function (t) { P.topics[t.id] = { asked: 0, correct: 0, ability: 1.6 }; });
+    savePlacementRun();
     drawQuestion();
   }
   function pickQuestion() {
@@ -724,6 +746,7 @@
       fb.className = 'fb ' + (ok ? 'ok' : 'no');
       fb.innerHTML = (ok ? '<b>صح.</b> ' : '<b>الإجابة الصح: ' + esc(q.opts[q.a]) + '.</b> ') + esc(q.why || '');
       P.i++;
+      savePlacementRun();
       var btn = el('button', { class: 'btn sm', style: 'margin-top:10px' }, P.i >= P.max ? 'شوف التقرير' : 'السؤال التالي');
       btn.addEventListener('click', drawQuestion);
       fb.appendChild(btn);
@@ -742,6 +765,7 @@
     S.placement = { done: true, at: Date.now(), pct: pct, label: label, topics: topics, answers: P.answers };
     save();
     P = null;
+    savePlacementRun();
     drawReport(S.placement);
   }
   function topicScore(pl, id) {
