@@ -16,7 +16,36 @@
     } catch (e) {}
     return { lessons: {}, placement: null, last: null, started: Date.now() };
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var saveWarned = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { if (!saveWarned) { saveWarned = true; try { toast('مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.'); } catch (err) {} } }
+  }
+  /* Two tabs each hold S in memory and write the whole thing back, so the last
+     writer erases the other's lessons. Merge what arrives instead. */
+  function mergeIncoming(raw) {
+    var r = raw || {};
+    var rl = r.lessons || {};
+    Object.keys(rl).forEach(function (id) {
+      var mine = L(id), theirs = rl[id] || {};
+      mine.read = !!(mine.read || theirs.read);
+      mine.practice = !!(mine.practice || theirs.practice);
+      var mq = mine.quiz || { s: 0, t: 0 }, tq = theirs.quiz || { s: 0, t: 0 };
+      mine.quiz = { s: Math.max(mq.s || 0, tq.s || 0), t: Math.max(mq.t || 0, tq.t || 0) };
+    });
+    if (r.placement && (!S.placement || (r.placement.at || 0) > (S.placement.at || 0))) S.placement = r.placement;
+    if (r.last && !S.last) S.last = r.last;
+    if (r.started && (!S.started || r.started < S.started)) S.started = r.started;
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    var raw;
+    try { raw = JSON.parse(e.newValue); } catch (err) { return; }
+    mergeIncoming(raw);
+    var merged = JSON.stringify(S);
+    if (merged !== e.newValue) { try { localStorage.setItem(KEY, merged); } catch (err) { saveWarned = true; } }
+    try { if (typeof route === 'function') route(); } catch (err) {}
+  });
   function L(id) { return S.lessons[id] || (S.lessons[id] = {}); }
 
   /* ---------------- lesson index ---------------- */
