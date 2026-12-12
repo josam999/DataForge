@@ -45,13 +45,20 @@
     n.textContent = text;
   }
   function warnSave() { warnBar('مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.'); }
+  /* Rendering marks the open lesson as last-visited, and the cross-tab handler re-renders, so an
+     unguarded save wrote on every render and two open tabs ping-ponged writes endlessly. Skip the
+     write when nothing changed since the last one. */
+  var lastWritten = null;
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    var json = JSON.stringify(S);
+    if (json === lastWritten) return;
+    try { localStorage.setItem(KEY, json); lastWritten = json; }
     catch (e) { if (!saveWarned) { saveWarned = true; try { warnSave(); } catch (err) {} } }
   }
   /* Two tabs each hold S in memory and write the whole thing back, so the last
      writer erases the other's lessons. Merge what arrives instead. */
   function mergeIncoming(raw) {
+    var before = JSON.stringify(S);
     var r = raw || {};
     var rl = r.lessons || {};
     Object.keys(rl).forEach(function (id) {
@@ -64,14 +71,18 @@
     if (r.placement && (!S.placement || (r.placement.at || 0) > (S.placement.at || 0))) S.placement = r.placement;
     if (r.last && !S.last) S.last = r.last;
     if (r.started && (!S.started || r.started < S.started)) S.started = r.started;
+    return JSON.stringify(S) !== before;
   }
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY || !e.newValue) return;
     var raw;
     try { raw = JSON.parse(e.newValue); } catch (err) { return; }
-    mergeIncoming(raw);
-    var merged = JSON.stringify(S);
-    if (merged !== e.newValue) { try { localStorage.setItem(KEY, merged); } catch (err) { saveWarned = true; } }
+    /* Write back only when the merge added something: comparing our serialised state with the
+       incoming string never converges, and two open tabs then rewrote each other endlessly. */
+    if (mergeIncoming(raw)) {
+      var json = JSON.stringify(S);
+      try { localStorage.setItem(KEY, json); lastWritten = json; } catch (err) { saveWarned = true; }
+    }
     try { if (typeof route === 'function') route(); } catch (err) {}
   });
   function L(id) {
