@@ -204,3 +204,12 @@ table.sheet input:focus{outline:2px solid var(--accent2);outline-offset:0}
   /* the glossary search was 1152px wide; a search field does not need a monitor's width */
   .search{max-width:420px}
 }
+
+/* ---------- desktop: the glossary is a reference, not a scroll ----------
+   101 terms in one column came to 12,901px of page. Two columns halve it and let a
+   person scan the list instead of scrolling it. Same cards, same type. */
+@media (min-width:1100px){
+  #gList{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-content:start}
+  #gList > p{grid-column:1 / -1}
+  #gList .term{margin-bottom:9px}
+}
