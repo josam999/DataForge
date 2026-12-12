@@ -14,7 +14,17 @@
     var text = null;
     try { text = localStorage.getItem(KEY); } catch (e) {}
     try {
-      if (text) { var o = JSON.parse(text); o.lessons = o.lessons || {}; return o; }
+      if (text) {
+        var o = JSON.parse(text);
+        /* parseable is not the same as usable: a record whose lessons map is a string or a number
+           used to load as-is, and then every attempt to mark a lesson threw and nothing was ever
+           saved again, with no warning. Treat a wrong shape like an unreadable record: keep the
+           bytes, say so, start fresh. */
+        if (!o || typeof o !== 'object' || Object.prototype.toString.call(o) === '[object Array]') throw new Error('bad shape');
+        if (o.lessons != null && (typeof o.lessons !== 'object' || Object.prototype.toString.call(o.lessons) === '[object Array]')) throw new Error('bad lessons');
+        o.lessons = o.lessons || {};
+        return o;
+      }
     } catch (e) {
       stateUnreadable = true;
       try { localStorage.setItem(KEY + '.unreadable', text); } catch (err) {}
@@ -64,7 +74,11 @@
     if (merged !== e.newValue) { try { localStorage.setItem(KEY, merged); } catch (err) { saveWarned = true; } }
     try { if (typeof route === 'function') route(); } catch (err) {}
   });
-  function L(id) { return S.lessons[id] || (S.lessons[id] = {}); }
+  function L(id) {
+    var v = S.lessons[id];
+    if (!v || typeof v !== 'object' || Object.prototype.toString.call(v) === '[object Array]') { v = {}; S.lessons[id] = v; }
+    return v;
+  }
 
   /* ---------------- lesson index ---------------- */
 
