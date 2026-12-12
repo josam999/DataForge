@@ -183,3 +183,12 @@ table.sheet input:focus{outline:2px solid var(--accent2);outline-offset:0}
 
 /* keyboard users get a visible ring; touch and mouse clicks are unchanged */
 :focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* ---------- desktop: a wide screen gets a wide page ----------
+   The column was capped at 900px, so on a 1440 laptop the app sat in the middle
+   with 270px of empty space on each side and every stage in one long stack.
+   Width and arrangement only: no colour, type or component changes. */
+@media (min-width:1100px){
+  .app{max-width:1180px}
+  .grid:has(> .stage-card){grid-template-columns:1fr 1fr}
+}

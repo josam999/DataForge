@@ -3,7 +3,7 @@
    (page, .js and .css) are fetched network-first, so a returning visitor always gets the
    newest build; the cache is only the fallback when the network fails. Icons and other
    static files are cache first. */
-const CACHE = 'dataforge-v12';
+const CACHE = 'dataforge-v13';
 const SHELL = [
   "./",
   "./index.html",
