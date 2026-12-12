@@ -201,4 +201,6 @@ table.sheet input:focus{outline:2px solid var(--accent2);outline-offset:0}
 @media (min-width:1100px){
   #app p, #app li, #app h2, #app h3, #app .goals{max-width:var(--measure, 40rem);margin-inline:auto}
   #app .tbl, #app .tbl p, #app .tbl li, #app .sheetwrap, #app .sheet, #app pre, #app .example pre{max-width:none}
+  /* the glossary search was 1152px wide; a search field does not need a monitor's width */
+  .search{max-width:420px}
 }
