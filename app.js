@@ -17,9 +17,21 @@
     return { lessons: {}, placement: null, last: null, started: Date.now() };
   }
   var saveWarned = false;
+  /* a toast would be overwritten by whatever message the caller shows next, so the
+     warning gets its own line that stays until the page is reloaded */
+  function warnSave() {
+    var n = document.getElementById('saveWarn');
+    if (!n) {
+      n = document.createElement('div');
+      n.id = 'saveWarn';
+      n.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:99;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+      document.body.appendChild(n);
+    }
+    n.textContent = 'مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.';
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
-    catch (e) { if (!saveWarned) { saveWarned = true; try { toast('مش قادر يحفظ تقدمك على الجهاز ده: المساحة مليانة أو التخزين مقفول.'); } catch (err) {} } }
+    catch (e) { if (!saveWarned) { saveWarned = true; try { warnSave(); } catch (err) {} } }
   }
   /* Two tabs each hold S in memory and write the whole thing back, so the last
      writer erases the other's lessons. Merge what arrives instead. */
