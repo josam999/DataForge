@@ -5,7 +5,7 @@ DF.COURSE = { stages: [] };
 
   /* ============================ STAGE 1: الأساسيات ============================ */
   C.stages.push({
-    id: 'basics', num: 1, title: 'الأساسيات', en: 'Foundations', color: '#4f8cff',
+    id: 'basics', num: 1, title: 'الأساسيات', en: 'Foundations', color: '#0f3f86',
     desc: 'يعني إيه تحليل بيانات، وأنواع البيانات، وإزاي تحوّل سؤال غامض لسؤال قابل للقياس، وإزاي تفحص جودة الداتا قبل أي شغل.',
     lessons: [
       {
@@ -165,7 +165,7 @@ DF.COURSE = { stages: [] };
 (function () {
   var C = DF.COURSE;
   C.stages.push({
-    id: 'excel', num: 2, title: 'Excel', en: 'Excel', color: '#3ddc97',
+    id: 'excel', num: 2, title: 'Excel', en: 'Excel', color: '#1457c0',
     desc: 'من أول خلية لآخر Pivot: المعادلات، الدوال الأساسية، الشروط، البحث بين الجداول، والتجميع. وكل درس فيه معادلة حقيقية بتتكتب وتتحسب جوه الصفحة.',
     lessons: [
       {
@@ -449,7 +449,7 @@ DF.COURSE = { stages: [] };
 (function () {
   var C = DF.COURSE;
   C.stages.push({
-    id: 'sql', num: 3, title: 'SQL', en: 'SQL', color: '#ffb84d',
+    id: 'sql', num: 3, title: 'SQL', en: 'SQL', color: '#8a5300',
     desc: 'لغة قواعد البيانات: من SELECT لحد النوافذ (Window Functions). كل تمرين بيتكتب ويتنفذ فعليًا على قاعدة بيانات حقيقية جوه الصفحة، ونتيجتك بتتقارن بالنتيجة الصح.',
     lessons: [
       {
@@ -697,7 +697,7 @@ DF.COURSE = { stages: [] };
 (function () {
   var C = DF.COURSE;
   C.stages.push({
-    id: 'stats', num: 4, title: 'الإحصاء', en: 'Statistics', color: '#a78bfa',
+    id: 'stats', num: 4, title: 'الإحصاء', en: 'Statistics', color: '#0b2f66',
     desc: 'المتوسط والوسيط والانحراف، التوزيعات، الارتباط مقابل السببية، العينات، وقراءة p-value من غير تعقيد. الإحصاء هو اللي بيمنعك تقول رقم غلط بثقة.',
     lessons: [
       {

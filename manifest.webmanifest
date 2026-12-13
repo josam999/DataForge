@@ -7,8 +7,8 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#0b1220",
- "theme_color": "#0d1420",
+ "background_color": "#f4f7fc",
+ "theme_color": "#f4f7fc",
  "description": "كورس تحليل بيانات بالعربي: Excel وSQL والإحصاء وPower BI، دروس وتمارين في الصفحة، من غير حساب.",
  "icons": [
   {

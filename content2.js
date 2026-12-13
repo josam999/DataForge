@@ -4,7 +4,7 @@
 
   /* ============================ STAGE 5: الخوارزميات ============================ */
   C.stages.push({
-    id: 'algo', num: 5, title: 'الخوارزميات', en: 'Algorithms', color: '#ff8fab',
+    id: 'algo', num: 5, title: 'الخوارزميات', en: 'Algorithms', color: '#08203f',
     desc: 'التفكير المنطقي خطوة بخطوة، الترتيب والبحث، تعقيد الوقت، وإزاي تختار الطريقة الصح لما البيانات تكبر.',
     lessons: [
       {
@@ -140,7 +140,7 @@
 
   /* ============================ STAGE 6: Power BI ============================ */
   C.stages.push({
-    id: 'powerbi', num: 6, title: 'Power BI', en: 'Power BI', color: '#f6c445',
+    id: 'powerbi', num: 6, title: 'Power BI', en: 'Power BI', color: '#0b2f66',
     desc: 'من الاتصال بالبيانات والنمذجة، لـ DAX، لتصميم داشبورد بيوصل رسالة. الأداة اللي بتحول الشغل لشيء الإدارة بتستخدمه فعلاً.',
     lessons: [
       {
@@ -339,7 +339,7 @@
 (function () {
   var C = DF.COURSE;
   C.stages.push({
-    id: 'final', num: 7, title: 'المشروع النهائي', en: 'End-to-end project', color: '#5eead4',
+    id: 'final', num: 7, title: 'المشروع النهائي', en: 'End-to-end project', color: '#0f3f86',
     desc: 'مشروع من أول السؤال لآخر تقرير: تحديد النطاق، التنضيف والتحليل، وكتابة النتيجة بشكل ياخد عليه القرار.',
     lessons: [
       {
@@ -450,7 +450,7 @@
 
   /* ============================ STAGE 8: مقابلات العمل ============================ */
   C.stages.push({
-    id: 'interview', num: 8, title: 'مقابلات العمل', en: 'Interview prep', color: '#93c5fd',
+    id: 'interview', num: 8, title: 'مقابلات العمل', en: 'Interview prep', color: '#1457c0',
     desc: 'أنواع الأسئلة، أسئلة SQL وExcel المتكررة، والـ case study وإزاي تحكي شغلك بطريقة STAR.',
     lessons: [
       {
