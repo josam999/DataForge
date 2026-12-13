@@ -39,7 +39,7 @@
     if (!n) {
       n = document.createElement('div');
       n.id = 'saveWarn';
-      n.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:99;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+      n.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:99;background:#b42318;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)';
       document.body.appendChild(n);
     }
     n.textContent = text;
@@ -206,7 +206,7 @@ function labelOptions(root) {
 
     html += '<div class="grid two">';
     html += '<div class="card"><div class="spread"><b>تقدمك</b><span class="pill">' + ov.done + ' / ' + ov.total + ' درس</span></div><div class="bar"><i style="width:' + ov.pct + '%"></i></div>';
-    if (pl) html += '<p class="small muted" style="margin:10px 0 0">آخر تحديد مستوى: <b style="color:#e9eefb">' + esc(pl.label) + '</b> — <a href="#/placement">شوف التقرير</a></p>';
+    if (pl) html += '<p class="small muted" style="margin:10px 0 0">آخر تحديد مستوى: <b style="color:#0b1b33">' + esc(pl.label) + '</b> — <a href="#/placement">شوف التقرير</a></p>';
     else html += '<p class="small muted" style="margin:10px 0 0">لسه معملتش اختبار تحديد المستوى. عشر دقايق وهتعرف تبدأ منين.</p>';
     html += '<p class="small muted" style="margin:8px 0 0"><a href="#/progress">نسخة احتياطية من تقدمك</a></p>';
     html += '</div>';
@@ -216,7 +216,7 @@ function labelOptions(root) {
     html += '<h2>المراحل</h2><div class="grid">';
     COURSE.stages.forEach(function (st) {
       var ss = stageStats(st);
-      html += '<a class="stage-card" href="#/stage/' + esc(st.id) + '" style="--c:' + esc(st.color || '#4f8cff') + '"><span class="num"></span>';
+      html += '<a class="stage-card" href="#/stage/' + esc(st.id) + '" style="--c:' + esc(st.color || '#0f3f86') + '"><span class="num"></span>';
       html += '<h3>' + st.num + '. ' + esc(st.title) + ' <span class="small muted" style="direction:ltr">' + esc(st.en || '') + '</span></h3>';
       html += '<p>' + esc(st.desc) + '</p>';
       html += '<div class="bar"><i style="width:' + ss.pct + '%"></i></div>';
@@ -249,7 +249,7 @@ function labelOptions(root) {
     if (st.project) {
       html += '<div class="card"><div class="spread"><b>مشروع المرحلة</b><span class="pill">' + (st.project.tasks ? st.project.tasks.length : 0) + ' خطوات</span></div>';
       html += '<h2 style="margin-top:8px;font-size:16.5px">' + esc(st.project.title) + '</h2><p class="muted small">' + esc(st.project.desc) + '</p>';
-      html += '<ol class="small" style="padding-inline-start:20px;color:#dbe4f6">';
+      html += '<ol class="small" style="padding-inline-start:20px;color:#3d4f6d">';
       (st.project.tasks || []).forEach(function (t) { html += '<li>' + esc(t) + '</li>'; });
       html += '</ol>';
       if (st.project.note) html += '<div class="note small">' + esc(st.project.note) + '</div>';
@@ -653,7 +653,7 @@ function labelOptions(root) {
     var qs = ls.quiz || [];
     if (!qs.length) { host.innerHTML = ''; return; }
     var st = L(ls.id);
-    var html = '<div class="quiz"><div class="ptitle" style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px"><span class="dot" style="width:9px;height:9px;border-radius:50%;background:#3ddc97"></span>اختبار الدرس</div>';
+    var html = '<div class="quiz"><div class="ptitle" style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px"><span class="dot" style="width:9px;height:9px;border-radius:50%;background:#1457c0"></span>اختبار الدرس</div>';
     html += '<p class="small muted">' + qs.length + ' أسئلة قصيرة. الإجابة بتتصحح فوراً ومعه السبب.</p>';
     qs.forEach(function (q, qi) {
       html += '<div class="qitem" data-q="' + qi + '"><div class="qt">' + (qi + 1) + '. ' + esc(q.q) + '</div>';
@@ -678,12 +678,12 @@ function labelOptions(root) {
       if (oi === q.a) { correct++; } else { b.classList.add('bad'); }
       var why = item.querySelector('.why');
       why.style.display = 'block';
-      why.innerHTML = (oi === q.a ? '<b style="color:#3ddc97">صح.</b> ' : '<b style="color:#ff6b6b">مش صح.</b> ') + esc(q.why || '');
+      why.innerHTML = (oi === q.a ? '<b style="color:#1457c0">صح.</b> ' : '<b style="color:#b42318">مش صح.</b> ') + esc(q.why || '');
       var n = Object.keys(answered).length;
       if (n === qs.length) {
         var s = L(ls.id); s.quiz = { s: correct, t: qs.length }; save();
         var pct = Math.round(correct / qs.length * 100);
-        document.getElementById('quizScore').innerHTML = '<b style="color:' + (pct >= 60 ? '#3ddc97' : '#ffb84d') + '">نتيجتك: ' + correct + ' من ' + qs.length + ' (' + pct + '%)</b>' + (pct >= 60 ? ' — الدرس اتحسب في تقدمك.' : ' — محتاج 60% عشان الدرس يتحسب. اقرأ الشرح تاني وجرب.');
+        document.getElementById('quizScore').innerHTML = '<b style="color:' + (pct >= 60 ? '#1457c0' : '#8a5300') + '">نتيجتك: ' + correct + ' من ' + qs.length + ' (' + pct + '%)</b>' + (pct >= 60 ? ' — الدرس اتحسب في تقدمك.' : ' — محتاج 60% عشان الدرس يتحسب. اقرأ الشرح تاني وجرب.');
       }
     });
   }
@@ -847,7 +847,7 @@ function labelOptions(root) {
   function drawReport(pl) {
     var html = '<div class="crumbs"><a href="#/">الرئيسية</a> / تحديد المستوى</div>';
     html += '<div class="card"><span class="pill">تقرير تحديد المستوى</span>';
-    html += '<div class="lvl" style="color:' + (pl.pct >= 55 ? '#3ddc97' : '#ffb84d') + '">' + pl.pct + '%</div>';
+    html += '<div class="lvl" style="color:' + (pl.pct >= 55 ? '#1457c0' : '#8a5300') + '">' + pl.pct + '%</div>';
     html += '<h1 style="margin-top:0;font-size:19px">' + esc(pl.label) + '</h1>';
     html += '<p class="small muted">اتحسب من ' + (pl.answers ? pl.answers.length : 0) + ' سؤال، ووزن كل سؤال حسب صعوبته.</p></div>';
 
